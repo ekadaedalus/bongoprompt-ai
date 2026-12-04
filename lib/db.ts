@@ -20,7 +20,13 @@ function open() {
       name          TEXT NOT NULL,
       email         TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
-      created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+      created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+      -- Email verification: a 6-digit code is emailed on sign-up. Only its SHA-256 hash is stored.
+      email_verified    INTEGER NOT NULL DEFAULT 0,
+      verify_code_hash  TEXT,
+      verify_expires_at INTEGER, -- ms since epoch
+      verify_attempts   INTEGER NOT NULL DEFAULT 0,
+      verify_sent_at    INTEGER  -- ms since epoch, for the resend cooldown
     );
     CREATE TABLE IF NOT EXISTS sessions (
       token      TEXT PRIMARY KEY,
@@ -87,6 +93,34 @@ function open() {
       `ALTER TABLE trips ADD COLUMN status TEXT NOT NULL DEFAULT 'upcoming'
        CHECK (status IN ('upcoming', 'booked', 'completed', 'cancelled'))`
     );
+  }
+
+  // Migration: users who registered before email verification existed get the verification columns,
+  // and every existing account is marked verified so nobody already registered is locked out.
+  // Runs in a write transaction and re-checks the columns, so two processes opening the file at once
+  // (dev server, build workers) cannot both try to add them.
+  const userColumns = () => db.prepare("PRAGMA table_info(users)").all().map((c) => String(c.name));
+  if (!userColumns().includes("verify_sent_at")) {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const cols = userColumns();
+      if (!cols.includes("email_verified")) {
+        db.exec(`
+          ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0;
+          UPDATE users SET email_verified = 1;
+        `);
+      }
+      if (!cols.includes("verify_code_hash")) db.exec("ALTER TABLE users ADD COLUMN verify_code_hash TEXT");
+      if (!cols.includes("verify_expires_at")) db.exec("ALTER TABLE users ADD COLUMN verify_expires_at INTEGER");
+      if (!cols.includes("verify_attempts")) {
+        db.exec("ALTER TABLE users ADD COLUMN verify_attempts INTEGER NOT NULL DEFAULT 0");
+      }
+      if (!cols.includes("verify_sent_at")) db.exec("ALTER TABLE users ADD COLUMN verify_sent_at INTEGER");
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    }
   }
   return db;
 }

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export interface User {
   id: number;
@@ -24,31 +24,68 @@ export default function AuthModal({
   subtitle = "Log in to save trips and register as a guide.",
   cancelLabel = "Close",
 }: Props) {
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [mode, setMode] = useState<"login" | "signup" | "verify">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  // "Verify your email" step, shown after sign-up or a log-in with an unverified email.
+  const [verifyEmail, setVerifyEmail] = useState("");
+  const [cameFrom, setCameFrom] = useState<"login" | "signup">("signup");
+  const [code, setCode] = useState("");
+  const [resendIn, setResendIn] = useState(0);
+  const [notice, setNotice] = useState("");
+  const codeRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (mode === "verify") codeRef.current?.focus();
+  }, [mode]);
+
+  // Resend countdown, one tick per second.
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
+
   const switchMode = (next: "login" | "signup") => {
     setMode(next);
     setError("");
+    setNotice("");
+  };
+
+  const postJson = async (url: string, body: unknown) => {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return { res, data: await res.json() };
   };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (mode === "verify") return verify();
     setError("");
     setLoading(true);
     try {
-      const res = await fetch(`/api/auth/${mode}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(mode === "signup" ? { name, email, password } : { email, password }),
-      });
-      const data = await res.json();
+      const { res, data } = await postJson(
+        `/api/auth/${mode}`,
+        mode === "signup" ? { name, email, password } : { email, password }
+      );
       if (!res.ok) {
         setError(data.error || "Something went wrong. Please try again.");
+        return;
+      }
+      if (data.needsVerification) {
+        setCameFrom(mode);
+        setVerifyEmail(data.email);
+        setCode("");
+        setNotice("");
+        setResendIn(Number(data.resendIn) || 60);
+        setMode("verify");
         return;
       }
       onAuthenticated(data.user);
@@ -57,6 +94,52 @@ export default function AuthModal({
     } finally {
       setLoading(false);
     }
+  };
+
+  const verify = async () => {
+    setError("");
+    setNotice("");
+    setLoading(true);
+    try {
+      const { res, data } = await postJson("/api/auth/verify", { email: verifyEmail, code });
+      if (!res.ok) {
+        setError(data.error || "Something went wrong. Please try again.");
+        codeRef.current?.focus();
+        return;
+      }
+      onAuthenticated(data.user);
+    } catch {
+      setError("Could not reach the server. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resend = async () => {
+    setError("");
+    setNotice("");
+    setLoading(true);
+    try {
+      const { res, data } = await postJson("/api/auth/resend-code", { email: verifyEmail });
+      if (data.resendIn) setResendIn(Number(data.resendIn));
+      if (!res.ok) {
+        setError(data.error || "Something went wrong. Please try again.");
+        return;
+      }
+      setCode("");
+      setNotice("We sent you a new code.");
+      codeRef.current?.focus();
+    } catch {
+      setError("Could not reach the server. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const goBackToEmail = () => {
+    setCode("");
+    setResendIn(0);
+    switchMode(cameFrom);
   };
 
   const inputClass =
@@ -71,13 +154,64 @@ export default function AuthModal({
         className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300"
       >
         <div className="px-8 pt-8 pb-4 text-center">
-          <div className="text-5xl mb-3">🔐</div>
+          <div className="text-5xl mb-3">{mode === "verify" ? "📧" : "🔐"}</div>
           <h2 id="auth-title" className="text-2xl font-bold text-slate-800">
-            {mode === "login" ? title : "Create your account"}
+            {mode === "login" ? title : mode === "signup" ? "Create your account" : "Verify your email"}
           </h2>
-          <p className="text-slate-500 text-sm mt-1">{subtitle}</p>
+          {mode === "verify" ? (
+            <p className="text-slate-500 text-sm mt-1">
+              We sent a 6-digit code to <span className="font-semibold text-slate-700 break-all">{verifyEmail}</span>.
+              Check your spam folder if you don&apos;t see it.
+            </p>
+          ) : (
+            <p className="text-slate-500 text-sm mt-1">{subtitle}</p>
+          )}
         </div>
 
+        {mode === "verify" ? (
+          <form onSubmit={submit} className="px-8 pt-2 pb-6 space-y-4">
+            <div>
+              <label htmlFor="auth-code" className="block text-sm font-semibold text-slate-700 mb-1">Verification code</label>
+              <input id="auth-code" ref={codeRef} type="text" inputMode="numeric" autoComplete="one-time-code"
+                pattern="\d{6}" maxLength={6} required value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="123456" aria-invalid={error ? true : undefined}
+                aria-describedby={error ? "auth-code-error" : undefined}
+                className={`${inputClass} text-center text-2xl font-bold tracking-[0.5em]`} />
+            </div>
+
+            {error && (
+              <p id="auth-code-error" role="alert" className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>
+            )}
+            {notice && (
+              <p role="status" className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-2">{notice}</p>
+            )}
+
+            <button type="submit" disabled={loading || code.length !== 6}
+              className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold py-3 rounded-xl shadow-lg transition-all disabled:opacity-50">
+              {loading ? "Please wait..." : "Verify"}
+            </button>
+
+            <p className="text-center text-sm text-slate-500">
+              Didn&apos;t get it?{" "}
+              <button type="button" onClick={resend} disabled={loading || resendIn > 0}
+                className="text-purple-600 font-semibold hover:underline disabled:text-slate-400 disabled:no-underline disabled:cursor-not-allowed">
+                {resendIn > 0 ? `Resend code in ${resendIn}s` : "Resend code"}
+              </button>
+            </p>
+
+            <button type="button" onClick={goBackToEmail}
+              className="w-full text-sm text-purple-600 hover:underline font-semibold">
+              Use a different email
+            </button>
+
+            <button type="button" onClick={onCancel}
+              className="w-full text-sm text-slate-500 hover:text-slate-700 font-semibold">
+              {cancelLabel}
+            </button>
+          </form>
+        ) : (
+        <>
         {/* Tabs */}
         <div className="mx-8 grid grid-cols-2 bg-slate-100 rounded-xl p-1 text-sm font-bold">
           {(["login", "signup"] as const).map((m) => (
@@ -137,6 +271,8 @@ export default function AuthModal({
             {cancelLabel}
           </button>
         </form>
+        </>
+        )}
       </div>
     </div>
   );

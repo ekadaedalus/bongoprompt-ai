@@ -50,6 +50,11 @@ GROQ_API_KEY=your_groq_key
 RAPIDAPI_KEY=your_rapidapi_key
 # Optional: accounts that can review guide applications (comma-separated)
 ADMIN_EMAILS=you@example.com
+# Email (sign-up verification codes) via Resend: https://resend.com
+# Leave RESEND_API_KEY unset in local development: emails, including the code, are printed to the server console instead.
+RESEND_API_KEY=re_your_resend_key
+# Sender address on a domain verified in Resend
+EMAIL_FROM="BongoPrompt <noreply@yourdomain.com>"
 ```
 
 Run the dev server:
