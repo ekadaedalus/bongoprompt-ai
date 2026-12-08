@@ -122,9 +122,6 @@ export default function TripPass({
             📞 Contact your guide {trip.guide.name} on <a className="font-bold text-blue-700" href={`tel:${trip.guide.phone}`}>{trip.guide.phone}</a> to confirm the date and time.
           </p>
         )}
-        {trip.guide?.kind === "sample" && (
-          <p className="mt-4 text-xs text-slate-500">Guide booking is launching soon. The guide cost is an estimate only, and nothing has been booked.</p>
-        )}
 
         <div className="grid sm:grid-cols-2 gap-3 mt-6">
           <button onClick={downloadPass} disabled={downloading}

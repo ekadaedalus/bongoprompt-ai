@@ -94,9 +94,7 @@ function tripFacts(trip: TripRecord) {
           note:
             trip.guide.kind === "registered" && trip.guide.phone
               ? `Call ${trip.guide.name} on ${trip.guide.phone} to confirm the date and time.`
-              : trip.guide.kind === "sample"
-                ? "Guide booking is launching soon. Nothing has been booked."
-                : "",
+              : "",
         }
       : null,
     costRows,

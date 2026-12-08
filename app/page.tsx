@@ -833,15 +833,6 @@ export default function Home() {
             <p className="text-center text-white/90 mb-4 text-sm" style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.8)' }}>
               Click a guide to see details. Cost is separate from your booking.
             </p>
-            {showingSampleGuides && (
-              <div className="mb-6 text-center bg-amber-50/95 rounded-2xl border-2 border-amber-200 px-5 py-3 shadow-xl">
-                <p className="text-amber-800 font-bold text-sm">🚧 Sample guides, launching soon</p>
-                <p className="text-amber-700 text-xs mt-0.5">
-                  There are no verified guides in {request.destination} yet. These profiles are AI-written examples, not real people. Requesting one adds an estimate to your plan only.
-                </p>
-              </div>
-            )}
-
             <div className="space-y-4">
               {shownGuides.map((guide) => (
                 <div key={guide.id} className="bg-white/95 backdrop-blur-xl rounded-2xl border-2 border-white/50 overflow-hidden shadow-xl transition-all duration-300">
@@ -858,7 +849,7 @@ export default function Home() {
                           <h3 className="font-bold text-lg text-slate-800">{guide.name}</h3>
                           {guide.kind === 'registered'
                             ? <SourceTag source="bongoprompt" />
-                            : <SourceTag source="ai" label="Sample · launching soon" />}
+                            : <SourceTag source="ai" label="Sample" />}
                         </div>
                         <p className="text-purple-600 text-sm font-semibold">
                           {guide.specialty}

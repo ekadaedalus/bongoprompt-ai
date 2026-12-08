@@ -5,7 +5,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "BongoPrompt - Prompt-Driven Travel Planning & Auto-Budgeting Platform",
+  title: "BongoPrompt",
   description: "Describe your trip in one sentence. BongoPrompt plans your transport, hotel and guide across Bangladesh and builds the budget automatically.",
   keywords: ["travel", "Bangladesh", "trip planner", "AI", "budget", "hotels", "booking"],
   authors: [{ name: "Abir Hosen Oli" }],
