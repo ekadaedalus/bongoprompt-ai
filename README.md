@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/icons/icon-512.png" alt="BongoPrompt icon" width="160">
+</p>
+
 # BongoPrompt
 
 Prompt-driven travel planning and auto-budgeting for trips within Bangladesh.
@@ -84,11 +88,21 @@ The database is created automatically at `data/bongoprompt.db` on first run and 
 - Works in Chrome, Edge and Safari. Not supported in Firefox; Brave and embedded browsers block the speech service.
 - Needs HTTPS or `localhost`. To test on a phone over your network, use `next dev --experimental-https` or a tunnel such as ngrok.
 
+## App icons
+
+| Favicon | Icon | Apple touch icon | Install (192) | Install (512) | Install, maskable |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| <img src="public/icons/icon-192.png" width="32"> | <img src="app/icon.png" width="64"> | <img src="app/apple-icon.png" width="64"> | <img src="public/icons/icon-192.png" width="64"> | <img src="public/icons/icon-512.png" width="64"> | <img src="public/icons/icon-maskable-512.png" width="64"> |
+| `app/favicon.ico` | `app/icon.png` | `app/apple-icon.png` | `public/icons/icon-192.png` | `public/icons/icon-512.png` | `public/icons/icon-maskable-512.png` |
+
+Next.js adds the favicon, icon and apple-touch-icon tags itself; `app/manifest.ts` lists the install icons.
+
 ## Project structure
 
 ```
 app/
   page.tsx            Main planner UI
+  manifest.ts         Web app manifest (name, colours, install icons)
   components/         UI pieces (budget bar, hotel map, trip pass, mic button, ...)
   api/
     parse-prompt/     Planner endpoint (parses the prompt and streams the plan)

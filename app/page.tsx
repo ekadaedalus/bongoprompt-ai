@@ -398,6 +398,12 @@ export default function Home() {
       <div className="relative z-10 w-full max-w-4xl mx-auto">
         {/* Header */}
         <div className="text-center mb-8">
+          <img
+            src="/icons/icon-192.png"
+            alt=""
+            onClick={resetApp}
+            className="w-20 h-20 md:w-28 md:h-28 mx-auto mb-4 cursor-pointer drop-shadow-2xl"
+          />
           <h1
             className="text-6xl md:text-8xl font-bold mb-4 text-white cursor-pointer drop-shadow-2xl"
             onClick={resetApp}
