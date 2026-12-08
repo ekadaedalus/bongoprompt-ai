@@ -14,7 +14,8 @@ Type (or say) something like *"I am in Dhaka and want to go to Cox's Bazar for 2
 - **Destination info**: photo and intro from Wikipedia
 - **Budget bar** that tracks transport + hotel against your total
 - **Trip pass** with QR code, downloadable as an image
-- **Accounts**: sign up / log in, saved trips
+- **Accounts**: sign up / log in with email verification, password reset by emailed code, saved trips
+- **Trip confirmation email**: every saved trip is emailed to the traveller (route, dates, transport, hotel, guide, costs and the day-by-day plan)
 - **Verified guides**: local guides apply with their NID, an admin reviews each application, and travellers only see verified guides
 
 ## Tech stack
@@ -50,7 +51,7 @@ GROQ_API_KEY=your_groq_key
 RAPIDAPI_KEY=your_rapidapi_key
 # Optional: accounts that can review guide applications (comma-separated)
 ADMIN_EMAILS=you@example.com
-# Email (sign-up verification codes) via Resend: https://resend.com
+# Email (sign-up verification and password reset codes, trip confirmations) via Resend: https://resend.com
 # Leave RESEND_API_KEY unset in local development: emails, including the code, are printed to the server console instead.
 RESEND_API_KEY=re_your_resend_key
 # Sender address on a domain verified in Resend
@@ -91,7 +92,7 @@ app/
   components/         UI pieces (budget bar, hotel map, trip pass, mic button, ...)
   api/
     parse-prompt/     Planner endpoint (parses the prompt and streams the plan)
-    auth/             Signup, login, logout, current user
+    auth/             Signup, login, logout, current user, email verification, password reset
     trips/            Saved trips
     guides/           Guide applications and the verified guide listing
     admin/guides/     Admin review of guide applications

@@ -71,6 +71,8 @@ export default function Home() {
 
   // The saved plan shown on the success screen (also reopened from "My trips").
   const [confirmedTrip, setConfirmedTrip] = useState<TripRecord | null>(null);
+  // Where the confirmation email went. Only set right after saving, not when reopening a trip from My trips.
+  const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [myTripsOpen, setMyTripsOpen] = useState(false);
   const [guideHours, setGuideHours] = useState(4);
@@ -137,6 +139,7 @@ export default function Home() {
     setHotelModalOpen(false);
     setViewingHotel(null);
     setConfirmedTrip(null);
+    setConfirmationEmail(null);
   };
 
   /** Clear everything the planner returned (keeps `request` so the chips stay up during a re-run). */
@@ -299,6 +302,7 @@ export default function Home() {
         return;
       }
       setConfirmedTrip(data.trip);
+      setConfirmationEmail(data.emailedTo ?? null);
       setStep('success');
     } catch {
       alert('Could not reach the server. Please try again.');
@@ -920,7 +924,7 @@ export default function Home() {
         )}
 
         {/* STEP 6: SUCCESS — the saved trip pass */}
-        {step === 'success' && confirmedTrip && <TripPass trip={confirmedTrip} onHome={resetApp} />}
+        {step === 'success' && confirmedTrip && <TripPass trip={confirmedTrip} emailedTo={confirmationEmail} onHome={resetApp} />}
       </div>
 
       {/* 💰 Running budget, visible while choosing */}
@@ -945,6 +949,7 @@ export default function Home() {
             clearPlan();
             clearSelections();
             setConfirmedTrip(trip);
+            setConfirmationEmail(null);
             setStep('success');
             setMyTripsOpen(false);
           }}

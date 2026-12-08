@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { startSession, toPublicUser } from "@/lib/auth";
-import { checkVerificationCode, markEmailVerified } from "@/lib/verification";
-
-const MESSAGES = {
-  incorrect: "That code is incorrect.",
-  expired: "That code has expired. Please request a new one.",
-  too_many: "Too many attempts. Please request a new code.",
-} as const;
+import {
+  CODE_ERROR_MESSAGES as MESSAGES,
+  checkVerificationCode,
+  markEmailVerified,
+  storedCodeFromRow,
+} from "@/lib/verification";
 
 export async function POST(req: Request) {
   const { email, code } = await req.json().catch(() => ({}));
@@ -30,15 +29,7 @@ export async function POST(req: Request) {
   }
 
   const id = Number(row.id);
-  const result = checkVerificationCode(
-    id,
-    {
-      hash: row.verify_code_hash == null ? null : String(row.verify_code_hash),
-      expiresAt: row.verify_expires_at == null ? null : Number(row.verify_expires_at),
-      attempts: Number(row.verify_attempts ?? 0),
-    },
-    cleanCode
-  );
+  const result = checkVerificationCode(id, storedCodeFromRow(row), cleanCode);
   if (result !== "ok") {
     return NextResponse.json({ error: MESSAGES[result] }, { status: result === "too_many" ? 429 : 400 });
   }

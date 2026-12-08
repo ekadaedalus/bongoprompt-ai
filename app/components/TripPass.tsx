@@ -22,7 +22,16 @@ function summaryText(trip: TripRecord): string {
 }
 
 /** The success screen: a shareable trip pass, the day-by-day plan and booking links. */
-export default function TripPass({ trip, onHome }: { trip: TripRecord; onHome: () => void }) {
+export default function TripPass({
+  trip,
+  emailedTo,
+  onHome,
+}: {
+  trip: TripRecord;
+  /** Set right after saving: the address the confirmation email was sent to. */
+  emailedTo?: string | null;
+  onHome: () => void;
+}) {
   const passRef = useRef<HTMLDivElement>(null);
   const [qr, setQr] = useState<string>("");
   const [downloading, setDownloading] = useState(false);
@@ -127,6 +136,12 @@ export default function TripPass({ trip, onHome }: { trip: TripRecord; onHome: (
             💬 Share on WhatsApp
           </a>
         </div>
+
+        {emailedTo && (
+          <p className="mt-4 text-sm text-slate-600">
+            📧 A copy has been sent to <span className="font-semibold text-slate-800 break-all">{emailedTo}</span>
+          </p>
+        )}
 
         <div className="flex flex-wrap justify-center gap-2 mt-4">
           {trip.transport.booking_url && (

@@ -1,9 +1,10 @@
 import { randomInt } from "node:crypto";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import type { TripRecord } from "@/lib/types";
 import { rowToTrip } from "@/lib/trips";
+import { sendTripConfirmation } from "@/lib/tripEmail";
 
 // No 0/O or 1/I, so IDs are easy to read out loud and type.
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -51,10 +52,18 @@ export async function POST(req: Request) {
     };
     try {
       insert.run(trip.id, user.id, trip.request.origin, trip.request.destination, trip.request.checkinDate, trip.request.checkoutDate, total, JSON.stringify(trip));
-      return NextResponse.json({ trip });
     } catch (err) {
       if (!String(err).includes("UNIQUE")) throw err;
+      continue;
     }
+    // Saved. The confirmation email goes out after the response, so a slow or failing email
+    // never holds up or breaks saving; a failure is only logged.
+    after(() =>
+      sendTripConfirmation(user.email, trip).catch((err) =>
+        console.error(`[trips] Could not send the confirmation email for ${trip.id}:`, err)
+      )
+    );
+    return NextResponse.json({ trip, emailedTo: user.email });
   }
   return NextResponse.json({ error: "Could not save your trip. Please try again." }, { status: 500 });
 }
